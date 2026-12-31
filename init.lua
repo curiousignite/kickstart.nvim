@@ -97,7 +97,9 @@ vim.diagnostic.config {
   virtual_lines = false, -- Text shows up underneath the line, with virtual lines
 
   -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
-  jump = { float = true },
+  jump = {
+    on_jump = function(_, bufnr) vim.diagnostic.open_float { bufnr = bufnr, scope = 'cursor' } end,
+  },
 }
 
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
@@ -321,9 +323,7 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
       vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
       vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
-      vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
-      vim.keymap.set({ 'n', 'v' }, '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
-      vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
+      vim.keymap.set('v', '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
       vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
       vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
       vim.keymap.set('n', '<leader><leader>', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
@@ -344,7 +344,7 @@ require('lazy').setup({
           local buf = event.buf
 
           -- Find references for the word under your cursor.
-          vim.keymap.set('n', 'gr', builtin.lsp_references, { buffer = buf, desc = '[G]oto [R]eferences' })
+          vim.keymap.set('n', 'grr', builtin.lsp_references, { buffer = buf, desc = '[G]oto [R]eferences' })
 
           -- Jump to the implementation of the word under your cursor.
           -- Useful when your language has ways of declaring types without an actual implementation.
@@ -552,9 +552,8 @@ require('lazy').setup({
           },
         },
         gopls = {},
-        pyright = {},
         bashls = {
-          cmd = { 'bash-language-server' },
+          cmd = { 'bash-language-server', 'start' },
           filetypes = { 'sh', 'zsh' },
         },
         basedpyright = {
@@ -622,6 +621,16 @@ require('lazy').setup({
       -- You can press `g?` for help in this menu.
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
+        'markdownlint',
+        'prettier',
+        'markdownlint-cli2',
+        'markdown-toc',
+        'beautysh',
+        'goimports',
+        'gofumpt',
+        'goimports-reviser',
+        'gdscript-formatter',
+        'ruff',
         -- You can add other tools here that you want Mason to install
       })
 
@@ -683,7 +692,8 @@ require('lazy').setup({
         jsonc = { 'prettierd', 'prettier' },
         less = { 'prettierd', 'prettier' },
         html = { 'prettierd', 'prettier' },
-        gd = { 'gdscript-formatter' },
+        gdscript = { 'gdscript-formatter' },
+        python = { 'ruff_format' },
         ['markdown'] = { 'prettier', 'markdownlint-cli2', 'markdown-toc' },
         ['markdown.mdx'] = { 'prettier', 'markdownlint-cli2', 'markdown-toc' },
       },
@@ -826,10 +836,20 @@ require('lazy').setup({
       require('mini.ai').setup {
         -- NOTE: Avoid conflicts with the built-in incremental selection mappings on Neovim>=0.12 (see `:help treesitter-incremental-selection`)
         mappings = {
-          around_next = 'aa',
-          inside_next = 'ii',
+          -- around_next = 'aa',
+          -- inside_next = 'ii',
+          around = 'a',
+          inside = 'i',
+
+          -- Next/last variants
+          -- NOTE: This (deliberately) overrides Neovim>=0.12 built-in incremental
+          -- selection mappings. See `:h MiniAi-default-an-in` for more details.
+          around_next = 'an',
+          inside_next = 'in',
+          around_last = 'al',
+          inside_last = 'il',
         },
-        n_lines = 500,
+        n_lines = 50,
       }
 
       -- Add/delete/replace surroundings (brackets, quotes, etc.)
@@ -1007,7 +1027,7 @@ vim.keymap.set('n', 'q:', '<Nop>', {
 
 vim.o.tabstop = 2
 vim.o.shiftwidth = 2
-vim.bo.softtabstop = 2
+vim.o.softtabstop = 2
 vim.o.expandtab = true
 
 vim.cmd 'packadd nvim.undotree'
